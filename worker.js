@@ -20,6 +20,7 @@ const b=r.method==='POST'?await r.json().catch(()=>({})):{};
 const R=(s,...v)=>db.prepare(s).bind(...v);
 try{
 if(p==='/api/dl'||p==='/api/dl/start'){const x=await PC(r,env,b);if(x)return x}
+if(p==='/api/list'){const{results}=await R('select id,name,image from posts where category=? collate nocase order by updated desc,id desc limit 100',q.get('cat')||'').all();return J({posts:results})}
 if(p==='/api/posts'){
  const pg=Math.max(1,+q.get('page')||1),w=[],a=[];
  if(q.get('cat')){w.push('category=? collate nocase');a.push(q.get('cat'))}
@@ -42,11 +43,6 @@ if(p.startsWith('/api/post/')){
  const id=p.split('/')[3],po=await R('select * from posts where id=?',id).first();
  const{results}=await R('select id,season,ep,quality,(length(coalesce(play_link,0))>1) hp from episodes where post_id=? order by season,cast(ep as int)',id).all();
  return J({post:po,eps:results})}
-if(p==='/api/vpn'){
- const c=r.cf||{},q=new URL(r.url).searchParams.get('o'),o=q===null?NaN:+q,org=String(c.asOrganization||'');let tz=0;
- try{const n=new Date();tz=Math.round((new Date(n.toLocaleString('en-US',{timeZone:c.timezone||'UTC'}))-new Date(n.toLocaleString('en-US',{timeZone:'UTC'})))/6e4)}catch{}
- const bad=/vpn|proxy|hosting|data ?cent|m247|datacamp|choopa|vultr|digitalocean|linode|ovh|hetzner|leaseweb|amazon|google cloud|microsoft|azure|cloudflare|nord|proton|mullvad|surfshark|tunnel|colo|server/i.test(org)||(!!c.timezone&&!isNaN(o)&&Math.abs(tz-o)>=60);
- return J({vpn:!!bad})}
 if(p==='/api/dl'){
  if((await VL(env)).length)return J({verify:1});
  const e=await R('select dl_link,play_link from episodes where id=?',b.ep).first(),l=e&&(b.k=='play'?e.play_link:e.dl_link);
